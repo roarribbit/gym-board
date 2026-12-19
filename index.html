@@ -289,6 +289,13 @@
   .tall .strip { grid-template-columns: 1fr 1fr; }
   .tall .quote { grid-column: 1 / -1; }
   .tall .body { grid-template-columns: 170px minmax(0, 1fr); }
+  .panels.trio { grid-template-columns: 1fr 1fr 1fr; }
+  .panels.trio .ex-name { font-size: 32px; }
+  .panels.trio .panel { padding: 16px 14px; }
+  .panels.trio .person { flex-direction: column; align-items: stretch; gap: 4px; }
+  .panels.trio .person .ctl { width: 100%; justify-content: space-between; }
+  .panels.trio .person .wt { flex: 1 1 0; min-width: 0; }
+  .panels.trio .reps { gap: 6px; }
   .tall .panels { grid-template-columns: 1fr; }
   .tall .walk-grid { grid-template-columns: 1fr 1fr; }
   .tall .bar .spacer { display: none; }
@@ -358,6 +365,8 @@
     pullup:     { name: "Pullups · neutral close grip", inc: 2.5, bw: true, unit: "lb added", repSets: 3 },
     ohp:        { name: "Overhead press",             inc: 5 },
     legCurl:    { name: "Lying leg curl",             inc: 2.5, plates: true, post: true, note: "Hips on the pad, 3-sec lowering" },
+    legExt:     { name: "Leg extension",              inc: 2.5, plates: true, post: true, note: "Pause 1 sec at the top, 3-sec lowering" },
+    abRoll:     { name: "Ab roller · straight",       inc: 2.5, bw: true, note: "Roll straight out in front. Ribs down, stop before the back arches." },
     rdl:        { name: "Romanian deadlift",          inc: 5,   note: "Soft knees, push hips back, bar close to legs, flat back" },
     sideLat:    { name: "Side lateral raises",        inc: 2.5, unit: "lb / DB" },
     standCalf:  { name: "Standing calf raises",       inc: 2.5, plates: true, note: "Full stretch, 1-sec pause at bottom" },
@@ -388,7 +397,7 @@
         ["A", ["deadlift", "3 × 8–12"], ["rearLat", "3 × 8–12"]],
         ["B", ["ohp", "3 × 8–12"], ["standCalf", "3 × 8–15"]],
         ["C", ["pullup", "3 × max (goal 8–12)"], ["sideLat", "3 × 8–12"]],
-        ["D", ["legCurl", "3 × 8–12"], ["abAngled", "3 × 8–12 per side"]],
+        ["D", ["legCurl", "3 × 8–12"], ["legExt", "3 × 10–15"], ["abRoll", "3 × 8–12"]],
         FINISH,
       ],
     },
@@ -643,7 +652,7 @@
       const b = el("button", "step" + (kind !== "block" ? " small" : "") + (i < cur ? " is-past" : "") + (i === cur ? " is-cur" : ""));
       b.type = "button";
       b.append(el("b", null, label));
-      b.append(el("span", null, kind === "block" ? `${SHORT(EX[blk[1][0]].name)} + ${SHORT(EX[blk[2][0]].name)}` : kind === "warm" ? "Before you lift" : runLabel()));
+      b.append(el("span", null, kind === "block" ? `${blk.slice(1).map((x) => SHORT(EX[x[0]].name)).join(" + ")}` : kind === "warm" ? "Before you lift" : runLabel()));
       b.addEventListener("click", () => go(i));
       rail.append(b);
     });
@@ -654,9 +663,9 @@
     if (kind === "block") {
       head.append(el("span", "ttl", label === "FIN" ? "Finisher" : "Superset " + label), config.deload
         ? el("span", "sub deload", "Deload week: 2 sets each, same weights, stop 3–4 reps short of failure. Don't add weight.")
-        : el("span", "sub", "Inside the pair: transition only. After both: rest 75–90 sec."));
-      const panels = el("div", "panels");
-      panels.append(panel(blk[1]), panel(blk[2]));
+        : el("span", "sub", blk.length > 3 ? "Inside the trio: transition only. After all three: rest 75–90 sec." : "Inside the pair: transition only. After both: rest 75–90 sec."));
+      const panels = el("div", "panels" + (blk.length > 3 ? " trio" : ""));
+      panels.append(...blk.slice(1).map(panel));
       focus.append(head, panels);
     } else if (kind === "warm") {
       head.append(el("span", "ttl", "Warm-up"), el("span", "sub", "6–8 minutes"));
@@ -693,7 +702,7 @@
   function navName([label, kind, blk]) {
     if (kind === "warm") return "Warm-up";
     if (kind === "run") return "Run";
-    return (label === "FIN" ? "Finisher" : label) + " · " + SHORT(EX[blk[1][0]].name) + " + " + SHORT(EX[blk[2][0]].name);
+    return (label === "FIN" ? "Finisher" : label) + " · " + blk.slice(1).map((x) => SHORT(EX[x[0]].name)).join(" + ");
   }
   function pruneSteps() {
     const keep = {}, cutoff = ymd(addDays(today(), -7));
