@@ -229,7 +229,7 @@
   .rep-step { width: 52px; height: 40px; font-size: 24px; border-radius: 8px; }
   .rep-set .rep { width: 52px; min-width: 0; padding: 4px 0; }
   .reps { align-items: center; gap: 10px; }
-  .reps .tot { font-family: var(--display); font-weight: 700; font-size: 16px; margin-left: 4px; }
+  .reps .tot { font-family: var(--display); font-weight: 700; font-size: 16px; margin-left: 4px; min-width: 4.5ch; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .person + .reps { margin: -2px 0 8px; padding: 6px 10px 8px; }
   .reps.compact { gap: 8px; }
   .reps.compact .rep-set { grid-auto-flow: column; align-items: center; gap: 3px; }
@@ -296,6 +296,8 @@
   .panels.trio .person .ctl { width: 100%; justify-content: space-between; }
   .panels.trio .person .wt { flex: 1 1 0; min-width: 0; }
   .panels.trio .reps { gap: 6px; }
+  /* Narrow cards: the total always sits on its own line, so it never wraps mid-workout and shifts the layout. */
+  .panels.trio .reps .tot { flex-basis: 100%; margin-left: 0; }
   .tall .panels { grid-template-columns: 1fr; }
   .tall .walk-grid { grid-template-columns: 1fr 1fr; }
   .tall .bar .spacer { display: none; }
