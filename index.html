@@ -201,11 +201,12 @@
   }
   .step-btn:active { background: var(--line); }
   .wt { background: none; border: 0; min-width: 96px; flex: 1 1 auto; display: grid; text-align: center; line-height: 1; padding: 0; }
-  .wt .n { font-family: var(--display); font-weight: 800; font-size: 60px; font-variant-numeric: tabular-nums; }
+  /* Fixed-height number line: "Set", "BW" and real numbers all take the same height, so entering a weight never grows the row. */
+  .wt .n { font-family: var(--display); font-weight: 800; font-size: 60px; font-variant-numeric: tabular-nums; height: 60px; line-height: 60px; }
   .wt .u { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-top: 3px; }
   .wt.empty .n { color: var(--faint); font-size: 40px; }
   .wt.plates { flex: 1 1 0; min-width: 0; overflow: hidden; padding: 0 6px; }
-  .wt.plates .n { font-size: 46px; letter-spacing: .01em; white-space: nowrap; }
+  .wt.plates .n { font-size: 46px; letter-spacing: .01em; white-space: nowrap; height: 46px; line-height: 46px; }
   .wt.plates .n .plus { color: var(--faint); font-weight: 700; margin: 0 .08em; }
   .wt.plates .u { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wt-input {
@@ -314,7 +315,7 @@
   }
   @media (max-width: 460px) {
     .strip { grid-template-columns: 1fr; }
-    .ctl { gap: 6px; } .step-btn { width: 46px; height: 46px; } .wt { min-width: 84px; } .wt .n { font-size: 46px; }
+    .ctl { gap: 6px; } .step-btn { width: 46px; height: 46px; } .wt { min-width: 84px; } .wt .n { font-size: 46px; height: 46px; line-height: 46px; }
   }
 </style>
 
@@ -834,7 +835,8 @@
       row.append(col);
     }
     const nums = arr.slice(0, n).filter((x) => typeof x === "number");
-    if (nums.length) row.append(el("span", "tot " + TINT[who.key], "= " + nums.reduce((a, c) => a + c, 0)));
+    // The total always takes its space (hidden until the first rep), so logging a rep never adds a line.
+    { const t = el("span", "tot " + TINT[who.key], "= " + nums.reduce((a, c) => a + c, 0)); if (!nums.length) t.style.visibility = "hidden"; row.append(t); }
     return row;
   }
 
@@ -1614,13 +1616,22 @@
   const app = $("app");
   // Uses transform: scale (works the same in Safari and Chrome). At scale z the board is laid out
   // at (screen width / z) and then scaled, so it always spans exactly one screen width.
+  // The scale is worked out once per screen (superset, day, orientation, people shown, deload) and then
+  // held, so tapping + / − mid-workout never rescales the board. Room to spare is left for numbers that grow.
+  let fitKey = "", fitZ = 0;
+  const HEADROOM = 24;
   function fitScreen() {
     const root = document.documentElement;
     const on = window.innerWidth >= 760;
+    const head = document.querySelector(".focus-head .ttl");
+    const key = [window.innerWidth, window.innerHeight, $("tag") ? $("tag").textContent : "", head ? head.textContent : "",
+      shown().map((p) => p.key).join(), !!config.deload, document.querySelectorAll(".panel").length].join("|");
+    if (on && key === fitKey && fitZ && app.offsetHeight * fitZ <= window.innerHeight - 4) return; // same screen, still fits: keep the scale
+    fitKey = key;
     root.classList.toggle("fit", on);
     app.style.transform = ""; app.style.width = "";
-    if (!on) return;
-    const avail = window.innerHeight - 4, wide = root.clientWidth;
+    if (!on) { fitZ = 0; return; }
+    const avail = window.innerHeight - 4 - HEADROOM, wide = root.clientWidth;
     const tall = avail > wide;               // iPad held upright
     root.classList.toggle("tall", tall);
     const minLayout = tall ? 620 : 960;      // never lay the board out narrower than this
@@ -1632,7 +1643,7 @@
     let lo = 0.4, hi = Math.min(2, wide / minLayout);
     if (hi < 1 || !fits(1)) hi = Math.min(hi, 1); else lo = 1;
     for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-    fits(lo);
+    fits(lo); fitZ = lo;
   }
   let fitQueued = false;
   function queueFit() { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitScreen(); }); }
