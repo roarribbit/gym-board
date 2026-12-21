@@ -369,6 +369,7 @@
     abRoll:     { name: "Ab roller · straight",       inc: 2.5, bw: true, note: "Roll straight out in front. Ribs down, stop before the back arches." },
     rdl:        { name: "Romanian deadlift",          inc: 5,   note: "Soft knees, push hips back, bar close to legs, flat back" },
     sideLat:    { name: "Side lateral raises",        inc: 2.5, unit: "lb / DB" },
+    dbFly:      { name: "Dumbbell flyes",             inc: 2.5, unit: "lb / DB", note: "Lower slowly to a deep stretch; stop just before the dumbbells touch" },
     standCalf:  { name: "Standing calf raises",       inc: 2.5, plates: true, note: "Full stretch, 1-sec pause at bottom" },
     abStraight: { name: "Ab roller · straight",       inc: 2.5, bw: true, note: "Ribs down, stop before the back arches" },
     run:        { name: "Run goal",                   inc: 0.5, unit: "miles", miles: true },
@@ -386,7 +387,7 @@
       blocks: [
         ["A", ["squat", "3 × 8–12"], ["flatDb", "3 × 8–12"]],
         ["B", ["inclineDb", "3 × 8–12"], ["seatedCalf", "3 × 15–25"]],
-        ["C", ["bbRow", "3 × 8–12"], ["ohTri", "3 × 8–12"]],
+        ["C", ["bbRow", "3 × 8–12"], ["ohTri", "3 × 8–12"], ["sideLat", "3 × 8–12"]],
         ["D", ["dbCurl", "3 × 8–12"], ["abAngled", "3 × 8–12 per side"]],
         FINISH,
       ],
@@ -396,7 +397,7 @@
       blocks: [
         ["A", ["deadlift", "3 × 8–12"], ["rearLat", "3 × 8–12"]],
         ["B", ["ohp", "3 × 8–12"], ["standCalf", "3 × 8–15"]],
-        ["C", ["pullup", "3 × max (goal 8–12)"], ["sideLat", "3 × 8–12"]],
+        ["C", ["pullup", "3 × max (goal 8–12)"], ["dbFly", "3 × 10–15"]],
         ["D", ["legCurl", "3 × 8–12"], ["legExt", "3 × 10–15"], ["abRoll", "3 × 8–12"]],
         FINISH,
       ],
