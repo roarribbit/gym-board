@@ -181,6 +181,13 @@
   .ex-rx { color: var(--dim); font-size: 16px; }
   .ex-rx b { color: var(--chalk); font-weight: 600; font-variant-numeric: tabular-nums; }
   .ex-note { color: var(--plate); font-size: 14px; }
+  .ex-goal { font-size: 13px; color: var(--faint); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-goal b { color: var(--chalk); font-weight: 700; }
+  .ex-goal.hit { color: var(--green); } .ex-goal.hit b { color: var(--green); }
+  .goal-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .goal-table td, .goal-table th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .goal-table th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+  .goal-table .ok { color: var(--green); font-weight: 700; } .goal-table small { color: var(--faint); display: block; font-size: 12px; }
   .ex-sub { font-size: 14px; color: var(--dim); border-top: 1px solid var(--line); padding-top: 8px; }
   .ex-sub b { color: var(--jina); font-weight: 600; }
   .person {
@@ -440,7 +447,7 @@
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const lsSetRaw = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   let onLocalChange = null; // set by the sync code below
-  const SYNC_KEY = /^gb\.(config|(weights|reps|log)(-[a-z]+)?)$/;
+  const SYNC_KEY = /^gb\.(config|goals|(weights|reps|log)(-[a-z]+)?)$/;
   const lsSet = (k, v) => { lsSetRaw(k, v); if (SYNC_KEY.test(k)) { lsSetRaw("gb.editedAt", new Date().toISOString()); if (onLocalChange) onLocalChange(k.slice(3)); } };
   // First run: start from the board's numbers as of 2026-12-15T03:10:17.764Z (only if they're newer than anything on this device).
   { const SEED_AT = "2026-12-15T03:10:17.764Z", SEED = {"gb.config":{"anchor":"2026-09-26","hidden":["jina","thanh"],"overrides":{"2026-09-26":"lift"},"runStart":"2026-09-26","schedule":{"fri":"lift","mon":"lift","sat":"intervals","sun":"recovery","thu":"base","tue":"base","wed":"lift"},"swap":true},"gb.log":{"2026-09-21":true,"2026-09-22":true,"2026-09-23":true,"2026-09-24":true,"2026-09-25":true,"2026-09-26":true,"2026-09-27":true,"2026-09-28":true,"2026-09-29":true,"2026-09-30":true,"2026-10-01":true,"2026-10-02":true,"2026-10-05":true,"2026-10-07":true,"2026-10-09":true,"2026-10-12":true,"2026-10-14":true,"2026-10-16":true,"2026-10-17":true,"2026-10-18":true,"2026-10-19":true,"2026-10-21":true,"2026-10-23":true,"2026-10-26":true,"2026-10-28":true,"2026-10-30":true,"2026-11-02":true,"2026-11-11":true,"2026-11-16":true,"2026-11-18":true,"2026-11-20":true,"2026-11-23":true,"2026-11-25":true,"2026-11-27":true,"2026-11-30":true,"2026-12-02":true,"2026-12-04":true,"2026-12-07":true,"2026-12-09":true,"2026-12-11":true,"2026-12-14":true},"gb.log-jina":{"2026-09-27":true,"2026-10-19":true,"2026-10-21":true,"2026-10-26":true,"2026-11-02":true},"gb.log-thanh":{"2026-11-11":true,"2026-11-16":true,"2026-11-18":true,"2026-11-20":true,"2026-11-23":true,"2026-11-25":true},"gb.reps":{"bbRow":[0,0,0],"dbCurl":[0,0,0],"deadlift":[0,null,null],"flatDb":[10,9,8],"inclineDb":[12,10,12],"legCurl":[0,null,null],"ohTri":[0,0,0],"ohp":[12,12,11],"pullup":[12,8,8],"rearLat":[12,12,12],"seatedCalf":[12,10,12],"sideLat":[12,12,12],"squat":[12,12,12]},"gb.weights":{"bbRow":25,"bbRowSide":37.5,"cableIR":7.5,"dbCurl":25,"deadlift":70,"deadliftSide":22.5,"flatDb":70,"inclineDb":50,"legCurl":65,"legCurlSide":55,"ohTri":55,"ohTriSide":52.5,"ohp":40,"proneY":8,"rearLat":20,"run":0.5,"runSpeed":5.3,"seatedCalf":52.5,"seatedCalfSide":57.5,"sideLat":20,"squat":75,"squatSide":25,"standCalf":80,"standCalfSide":22.5,"walkEnd":3.1,"walkMiles":0.8,"walkMin":24,"walkStart":2.1},"gb.weights-jina":{"bbRow":10,"dbCurl":10,"deadlift":20,"flatDb":8,"inclineDb":12,"ohTri":15,"ohp":10,"pullup":60,"rearLat":5,"runSpeed":4,"seatedCalf":12,"sideLat":5,"squat":10,"standCalf":20},"gb.weights-thanh":{"dbCurl":25,"flatDb":60,"inclineDb":60,"ohTri":45,"ohTriSide":45,"ohp":40,"pullup":100,"rearLat":20,"seatedCalf":30,"sideLat":15,"squat":30}};
@@ -734,6 +741,7 @@
     p.append(el("div", "ex-name", e.name));
     const r = el("div", "ex-rx"); r.append(el("b", null, rx)); p.append(r);
     if (e.note && !(config.deload && /failure/i.test(e.note))) p.append(el("div", "ex-note", e.note));
+    { const g = GOALS.find((x) => x.id === id), tuan = shown().find((w) => w.key === "tuan"); if (g && tuan) p.append(goalLine(g)); }
     for (const who of shown()) {
       const sid = (SUBS[who.key] || {})[id];
       if (sid) {
@@ -902,6 +910,7 @@
       }, !isHidden);
     }
     menu.append(el("hr"));
+    item("Strength goals", () => openGoals());
     item("Sync settings", () => openSync());
     item("Copy all data", () => openTransfer("copy"));
     item("Paste data from the other board", () => openTransfer("paste"));
@@ -972,6 +981,86 @@
     lsSet("gb.repBase", repBase);
     render();
   }
+  // ---------- Strength goals (Tuan): "reach" = low end for 8 clean reps, "top" = high end ----------
+  // Barbell lifts compare the total on the bar (45 lb bar + plates). Flat DB press and overhead press are
+  // done with dumbbells, so their barbell goals are converted to a per-dumbbell weight (a pair of
+  // dumbbells ≈ 80% of a barbell), e.g. 155–185 lb bench ≈ 65–75 lb dumbbells.
+  const GOALS = [
+    { id: "squat",    label: "Squat",          kind: "bar",  reach: 185, top: 205 },
+    { id: "deadlift", label: "Deadlift",       kind: "bar",  reach: 225, top: 275 },
+    { id: "flatDb",   label: "Bench press",    kind: "db",   reach: 65,  top: 75, bar: "155–185 lb barbell" },
+    { id: "ohp",      label: "Overhead press", kind: "db",   reach: 40,  top: 45, bar: "95–115 lb barbell" },
+    { id: "bbRow",    label: "Barbell row",    kind: "bar",  reach: 135, top: 165 },
+    { id: "pullup",   label: "Pullups",        kind: "reps", reach: 10,  top: 12 },
+  ];
+  let goalsHit = (() => { const v = lsGet("gb.goals"); return v && typeof v === "object" ? v : {}; })(); // { id: { reach: "YYYY-MM-DD", top: … } }
+  function goalNow(g) {
+    const w = weights.tuan || {}, r = reps.tuan || {};
+    const arr = Array.isArray(r[g.id]) ? r[g.id].filter((x) => typeof x === "number") : [];
+    const best = arr.length ? Math.max(...arr) : 0;
+    const lb = g.kind === "bar" ? (typeof w[g.id + "Side"] === "number" ? BAR + 2 * w[g.id + "Side"] : null) : g.kind === "db" ? (typeof w[g.id] === "number" ? w[g.id] : null) : null;
+    const hits = (target) => g.kind === "reps" ? best >= target : lb != null && lb >= target && best >= 8;
+    return { lb, best, reach: hits(g.reach), top: hits(g.top) };
+  }
+  const goalTxt = (g, t) => g.kind === "reps" ? `${t} reps` : `${t} lb${g.kind === "db" ? "/DB" : ""} × 8`;
+  function goalLine(g) {
+    const n = goalNow(g), h = goalsHit[g.id] || {}, line = el("div", "ex-goal");
+    if (h.top || n.top) { line.classList.add("hit"); line.append("🏆 Goal hit: ", el("b", null, goalTxt(g, g.top))); }
+    else if (h.reach || n.reach) { line.classList.add("hit"); line.append("✓ ", el("b", null, goalTxt(g, g.reach)), " hit · next ", el("b", null, goalTxt(g, g.top))); }
+    else {
+      line.append("Goal ", el("b", null, goalTxt(g, g.reach)));
+      if (g.kind === "reps") line.append(` · best ${n.best}`);
+      else if (n.lb != null) line.append(n.lb >= g.reach ? " · now get 8 reps" : ` · ${fmtW(g.reach - n.lb)} lb to go`);
+    }
+    return line;
+  }
+  // Goals already met (from earlier workouts or another device) are recorded quietly, without a celebration.
+  function noteMetGoals() {
+    let any = false;
+    for (const g of GOALS) {
+      const n = goalNow(g), h = { ...(goalsHit[g.id] || {}) };
+      let ch = false;
+      if (n.reach && !h.reach) { h.reach = "earlier"; ch = true; }
+      if (n.top && !h.top) { h.top = "earlier"; ch = true; }
+      if (ch) { goalsHit = { ...goalsHit, [g.id]: h }; any = true; }
+    }
+    if (any) lsSet("gb.goals", goalsHit);
+  }
+  // Celebrate only the goal for the exercise whose rep was just logged.
+  function checkGoals(who, id) {
+    const day = ymd(today()); let fresh = null;
+    for (const g of GOALS.filter((x) => x.id === id)) {
+      const n = goalNow(g), h = { ...(goalsHit[g.id] || {}) };
+      let tier = null;
+      if (n.reach && !h.reach) { h.reach = day; tier = "reach"; }
+      if (n.top && !h.top) { h.top = day; tier = "top"; }
+      if (tier) { goalsHit = { ...goalsHit, [g.id]: h }; fresh = fresh || { g, tier }; }
+    }
+    if (!fresh) return;
+    lsSet("gb.goals", goalsHit); render();
+    const { g, tier } = fresh, t = tier === "top" ? g.top : g.reach;
+    const what = g.kind === "reps" ? `${t} pullups` : `${g.label}, ${t} pounds${g.kind === "db" ? " per dumbbell" : ""} for 8`;
+    celebrate(who, { icon: "🏆", hype: tier === "top" ? "TOP GOAL HIT!" : "GOAL HIT!", sub: `${g.label} · ${goalTxt(g, t)}`, line: `Goal hit! ${what}. Huge work, {n}!` });
+  }
+  function openGoals() {
+    const wrap = el("div", "xfer"), card = el("div", "xfer-card"), row = el("div", "xfer-row");
+    const tbl = el("table", "goal-table"), head = el("tr");
+    for (const h of ["Lift", "Now", "Goal", "Top"]) head.append(el("th", null, h));
+    tbl.append(head);
+    for (const g of GOALS) {
+      const n = goalNow(g), h = goalsHit[g.id] || {}, tr = el("tr");
+      const name = el("td", null, g.label); if (g.bar) name.append(el("small", null, "dumbbells ≈ " + g.bar));
+      const now = g.kind === "reps" ? `best ${n.best} reps` : n.lb == null ? "–" : `${fmtW(n.lb)} lb${g.kind === "db" ? "/DB" : ""} · best ${n.best}`;
+      const cell = (t, d) => { const c = el("td", d ? "ok" : null, goalTxt(g, t)); if (d) c.append(el("small", null, d === "earlier" ? "✓ already hit" : "✓ " + d)); return c; };
+      tr.append(name, el("td", null, now), cell(g.reach, h.reach), cell(g.top, h.top));
+      tbl.append(tr);
+    }
+    card.append(el("h3", null, "Strength goals"), el("p", null, "A goal counts when you log 8 reps in a set at that weight (pullups: reps at bodyweight). The board celebrates the first time."), tbl, row);
+    const b = el("button", "go", "Close"); b.type = "button"; b.addEventListener("click", () => wrap.remove()); row.append(b);
+    wrap.append(card); wrap.addEventListener("click", (ev) => { if (ev.target === wrap) wrap.remove(); });
+    document.body.append(wrap);
+  }
+  noteMetGoals();
   function setRep(who, id, n, i, val) {
     const mine = reps[who.key];
     const arr = Array.from({ length: n }, (_, k) => (Array.isArray(mine[id]) ? mine[id][k] : null) ?? null);
@@ -979,6 +1068,7 @@
     for (const k of [id, id + "Side"]) if (typeof weights[who.key][k] === "number") repBase[who.key + ":" + k] = weights[who.key][k];
     lsSet("gb.repBase", repBase); render();
     queueWrite(who.rDoc, () => ({ sets: { ...reps[who.key] } }));
+    if (who.key === "tuan") checkGoals(who, id);
   }
   function toggleDone(who) {
     const date = shownDate();
@@ -991,7 +1081,7 @@
     if (marking) celebrate(who);
   }
   // ---------- Sync between devices (Firebase Realtime Database over REST; works offline, catches up when back online) ----------
-  const SYNC_DOCS = ["config", ...PEOPLE.flatMap((p) => [p.wDoc, p.rDoc, p.lDoc])];
+  const SYNC_DOCS = ["config", "goals", ...PEOPLE.flatMap((p) => [p.wDoc, p.rDoc, p.lDoc])];
   let SY = { url: "", code: "", last: 0, err: "" };
   { const v = lsGet("gb.sync"); if (v && typeof v === "object") SY = { ...SY, ...v }; }
   const saveSY = () => lsSetRaw("gb.sync", SY);
@@ -1002,14 +1092,16 @@
   const personFor = (doc) => PEOPLE.find((p) => p.wDoc === doc || p.rDoc === doc || p.lDoc === doc);
   function docVal(doc) {
     if (doc === "config") return config;
+    if (doc === "goals") return goalsHit;
     const p = personFor(doc); if (!p) return null;
     return doc === p.wDoc ? weights[p.key] : doc === p.rDoc ? reps[p.key] : done[p.key];
   }
   function applyDoc(doc, d) {
     if (!d || typeof d !== "object") return;
-    if (doc === "config") config = { ...DEFAULT_CONFIG, ...d, schedule: { ...DEFAULT_CONFIG.schedule, ...(d.schedule || {}) }, overrides: { ...(d.overrides || {}) }, hidden: Array.isArray(d.hidden) ? d.hidden : [] };
+    if (doc === "goals") goalsHit = { ...d };
+    else if (doc === "config") config = { ...DEFAULT_CONFIG, ...d, schedule: { ...DEFAULT_CONFIG.schedule, ...(d.schedule || {}) }, overrides: { ...(d.overrides || {}) }, hidden: Array.isArray(d.hidden) ? d.hidden : [] };
     else { const p = personFor(doc); if (!p) return; (doc === p.wDoc ? weights : doc === p.rDoc ? reps : done)[p.key] = { ...d }; }
-    lsSetRaw("gb." + doc, doc === "config" ? config : d);
+    lsSetRaw("gb." + doc, doc === "config" ? config : doc === "goals" ? goalsHit : d);
   }
   // Called for every local change to a synced doc.
   onLocalChange = (doc) => { meta[doc] = { t: Date.now(), dirty: true }; saveMeta(); queueSync(); };
@@ -1034,7 +1126,7 @@
         const rt = rv ? Number(rem.t) || 0 : 0;
         const lt = (meta[doc] && meta[doc].t) || 0;
         const local = docVal(doc);
-        if (/^log/.test(doc)) {
+        if (/^(log|goals)/.test(doc)) {
           // Workout days: keep days from both sides; for a day on both, the newer side wins (so un-marking a day sticks).
           const merged = rt > lt ? { ...(local || {}), ...(rv || {}) } : { ...(rv || {}), ...(local || {}) };
           const t = Math.max(lt, rt);
@@ -1053,7 +1145,7 @@
         for (const doc in pushed) if (!meta[doc] || meta[doc].t <= pushed[doc]) meta[doc] = { t: pushed[doc], dirty: false };
       }
       saveMeta(); SY.last = Date.now(); SY.err = ""; saveSY();
-      if (changed) render();
+      if (changed) { noteMetGoals(); render(); }
     } catch (e) {
       SY.err = e && e.message && !/fetch|network|load/i.test(e.message) ? e.message : "Can't reach the sync database · saved on this device";
       saveSY();
@@ -1471,9 +1563,9 @@
 
   // --- runner ---
   let celebrating = null;
-  function celebrate(who) {
+  function celebrate(who, custom) {
     if (celebrating) celebrating.end();
-    const show = pick(SHOWS);
+    const show = custom ? { ...pick(SHOWS), ...custom } : pick(SHOWS);
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ov = el("div", "boom-ov"); ov.setAttribute("role", "status");
     const cv = el("canvas", "boom-cv"); const ctx = cv.getContext("2d");
@@ -1482,7 +1574,7 @@
     card.innerHTML = `<div class="boom-icon" aria-hidden="true"></div><div class="boom-txt"><div class="boom-hype"></div><div class="boom-who"></div></div>`;
     card.querySelector(".boom-icon").textContent = show.icon;
     card.querySelector(".boom-hype").textContent = show.hype;
-    card.querySelector(".boom-who").textContent = `${who.name} · ${cur} ${cur === 1 ? "lift" : "lifts"} in a row`;
+    card.querySelector(".boom-who").textContent = custom && custom.sub ? custom.sub : `${who.name} · ${cur} ${cur === 1 ? "lift" : "lifts"} in a row`;
     ov.append(cv, card); document.body.append(ov);
     const dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
