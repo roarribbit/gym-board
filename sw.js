@@ -1,5 +1,5 @@
 // Gym Board offline copy: keep the page and its fonts on the device.
-const CACHE = "gym-board-1f5d8a8e67";
+const CACHE = "gym-board-404c077662";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.PNG", "./icon-512.PNG"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

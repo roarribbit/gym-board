@@ -374,6 +374,8 @@
     rearLat:    { name: "Incline rear lateral raises", inc: 2.5, unit: "lb / DB" },
     pullup:     { name: "Pullups · neutral close grip", inc: 2.5, bw: true, unit: "lb added", repSets: 3 },
     ohp:        { name: "Overhead press",             inc: 5 },
+    bench:      { name: "Flat bench press",           inc: 2.5, plates: true, note: "Set the safety arms just below chest height" },
+    ohpBar:     { name: "Overhead press · barbell",   inc: 2.5, plates: true, note: "Squeeze glutes, bar path close to the face" },
     legCurl:    { name: "Lying leg curl",             inc: 2.5, plates: true, post: true, note: "Hips on the pad, 3-sec lowering" },
     legExt:     { name: "Leg extension",              inc: 2.5, plates: true, post: true, note: "Pause 1 sec at the top, 3-sec lowering" },
     abRoll:     { name: "Ab roller · straight",       inc: 2.5, bw: true, note: "Roll straight out in front. Ribs down, stop before the back arches." },
@@ -735,22 +737,27 @@
   const deloadRx = (rx) => config.deload ? rx.replace(/^(?:2–3|3) × max \(goal [^)]*\)/, "2 × 5–6 (easy)").replace(/^(?:2–3|3) ×/, "2 ×") : rx;
   // How many sets the prescription calls for ("3 × 8–12" → 3, "2–3 × …" → 3).
   const setCount = (rx) => { const m = /^(?:\d+–)?(\d+) ×/.exec(rx); return m ? Math.min(+m[1], 6) : 3; };
-  function panel([id, rx0]) {
+  // Tuan can move a dumbbell press to the barbell (☰ menu); Jina and Thanh stay on dumbbells.
+  const BARBELL_OF = { flatDb: "bench", ohp: "ohpBar" };
+  const liftFor = (who, id) => who.key === "tuan" && BARBELL_OF[id] && (config.barbell || {})[id] ? BARBELL_OF[id] : id;
+  function panel([id0, rx0]) {
+    const tuan0 = shown().find((w) => w.key === "tuan");
+    const id = tuan0 ? liftFor(tuan0, id0) : id0;
     const e = EX[id], rx = deloadRx(rx0);
     const p = el("div", "panel");
     p.append(el("div", "ex-name", e.name));
     const r = el("div", "ex-rx"); r.append(el("b", null, rx)); p.append(r);
     if (e.note && !(config.deload && /failure/i.test(e.note))) p.append(el("div", "ex-note", e.note));
-    { const g = GOALS.find((x) => x.id === id), tuan = shown().find((w) => w.key === "tuan"); if (g && tuan) p.append(goalLine(g)); }
+    { const g = GOALS.find((x) => x.id === id || x.from === id0); if (g && tuan0) p.append(goalLine(g, g.id !== id)); }
     for (const who of shown()) {
-      const sid = (SUBS[who.key] || {})[id];
-      if (sid) {
+      const pid = (SUBS[who.key] || {})[id0] || liftFor(who, id0);  // this person's version of the lift
+      if (pid !== id) {
         const sub = el("div", "ex-sub " + who.key);
-        sub.append(el("b", null, `${who.name}: ${EX[sid].name}`), " · " + rx + (EX[sid].note ? " · " + EX[sid].note : ""));
+        sub.append(el("b", null, `${who.name}: ${EX[pid].name}`), " · " + rx + (EX[pid].note ? " · " + EX[pid].note : ""));
         p.append(sub);
       }
-      p.append(personRow(who, sid || id, EX[sid || id]));
-      p.append(repsRow(who, sid || id, EX[sid || id], setCount(rx)));
+      p.append(personRow(who, pid, EX[pid]));
+      p.append(repsRow(who, pid, EX[pid], setCount(rx)));
     }
     return p;
   }
@@ -911,6 +918,10 @@
     }
     menu.append(el("hr"));
     item("Strength goals", () => openGoals());
+    for (const [id, label] of [["flatDb", "Bench"], ["ohp", "Overhead press"]]) {
+      const on = !!(config.barbell || {})[id];
+      item(on ? `${label}: on barbell (tap for dumbbells)` : `${label}: switch to barbell`, () => { config = { ...config, barbell: { ...(config.barbell || {}), [id]: !on } }; saveConfig(); }, on);
+    }
     item("Sync settings", () => openSync());
     item("Copy all data", () => openTransfer("copy"));
     item("Paste data from the other board", () => openTransfer("paste"));
@@ -981,15 +992,13 @@
     lsSet("gb.repBase", repBase);
     render();
   }
-  // ---------- Strength goals (Tuan): "reach" = low end for 8 clean reps, "top" = high end ----------
-  // Barbell lifts compare the total on the bar (45 lb bar + plates). Flat DB press and overhead press are
-  // done with dumbbells, so their barbell goals are converted to a per-dumbbell weight (a pair of
-  // dumbbells ≈ 80% of a barbell), e.g. 155–185 lb bench ≈ 65–75 lb dumbbells.
+  // ---------- Strength goals (Tuan): "reach" = low end for 8 clean reps, "top" = the weight to hold for good ----------
+  // Bench and overhead press goals are barbell numbers; they start counting once that press is switched to the barbell.
   const GOALS = [
     { id: "squat",    label: "Squat",          kind: "bar",  reach: 185, top: 205 },
     { id: "deadlift", label: "Deadlift",       kind: "bar",  reach: 225, top: 275 },
-    { id: "flatDb",   label: "Bench press",    kind: "db",   reach: 65,  top: 75, bar: "155–185 lb barbell" },
-    { id: "ohp",      label: "Overhead press", kind: "db",   reach: 40,  top: 45, bar: "95–115 lb barbell" },
+    { id: "bench",    label: "Bench press",    kind: "bar",  reach: 155, top: 185, from: "flatDb" },
+    { id: "ohpBar",   label: "Overhead press", kind: "bar",  reach: 95,  top: 115, from: "ohp" },
     { id: "bbRow",    label: "Barbell row",    kind: "bar",  reach: 135, top: 165 },
     { id: "pullup",   label: "Pullups",        kind: "reps", reach: 10,  top: 12 },
   ];
@@ -1002,10 +1011,15 @@
     const hits = (target) => g.kind === "reps" ? best >= target : lb != null && lb >= target && best >= 8;
     return { lb, best, reach: hits(g.reach), top: hits(g.top) };
   }
-  const goalTxt = (g, t) => g.kind === "reps" ? `${t} reps` : `${t} lb${g.kind === "db" ? "/DB" : ""} × 8`;
-  function goalLine(g) {
+  const goalTxt = (g, t) => g.kind === "reps" ? `${t} reps` : `${t} lb × 8`;
+  function goalLine(g, notYet) {
     const n = goalNow(g), h = goalsHit[g.id] || {}, line = el("div", "ex-goal");
-    if (h.top || n.top) { line.classList.add("hit"); line.append("🏆 Goal hit: ", el("b", null, goalTxt(g, g.top))); }
+    if (notYet) { line.append("Barbell goal ", el("b", null, goalTxt(g, g.reach)), " · switch to barbell in ☰ when ready"); return line; }
+    if (h.top || n.top) {
+      line.classList.add("hit"); line.append("🏆 Maintain ", el("b", null, goalTxt(g, g.top)));
+      if (g.kind !== "reps" && n.lb != null && n.lb > g.top) line.append(" · you're above it, no need to go heavier");
+      else line.append(" · hold here");
+    }
     else if (h.reach || n.reach) { line.classList.add("hit"); line.append("✓ ", el("b", null, goalTxt(g, g.reach)), " hit · next ", el("b", null, goalTxt(g, g.top))); }
     else {
       line.append("Goal ", el("b", null, goalTxt(g, g.reach)));
@@ -1039,23 +1053,27 @@
     if (!fresh) return;
     lsSet("gb.goals", goalsHit); render();
     const { g, tier } = fresh, t = tier === "top" ? g.top : g.reach;
-    const what = g.kind === "reps" ? `${t} pullups` : `${g.label}, ${t} pounds${g.kind === "db" ? " per dumbbell" : ""} for 8`;
-    celebrate(who, { icon: "🏆", hype: tier === "top" ? "TOP GOAL HIT!" : "GOAL HIT!", sub: `${g.label} · ${goalTxt(g, t)}`, line: `Goal hit! ${what}. Huge work, {n}!` });
+    const what = g.kind === "reps" ? `${t} pullups` : `${g.label}, ${t} pounds for 8`;
+    celebrate(who, tier === "top"
+      ? { icon: "🏆", hype: "TOP GOAL HIT!", sub: `${g.label} · ${goalTxt(g, t)} · now maintain`, line: `Top goal hit! ${what}. From here, just hold it, {n}!` }
+      : { icon: "🏆", hype: "GOAL HIT!", sub: `${g.label} · ${goalTxt(g, t)}`, line: `Goal hit! ${what}. Huge work, {n}!` });
   }
   function openGoals() {
     const wrap = el("div", "xfer"), card = el("div", "xfer-card"), row = el("div", "xfer-row");
     const tbl = el("table", "goal-table"), head = el("tr");
-    for (const h of ["Lift", "Now", "Goal", "Top"]) head.append(el("th", null, h));
+    for (const h of ["Lift", "Now", "Goal", "Maintain"]) head.append(el("th", null, h));
     tbl.append(head);
     for (const g of GOALS) {
       const n = goalNow(g), h = goalsHit[g.id] || {}, tr = el("tr");
-      const name = el("td", null, g.label); if (g.bar) name.append(el("small", null, "dumbbells ≈ " + g.bar));
-      const now = g.kind === "reps" ? `best ${n.best} reps` : n.lb == null ? "–" : `${fmtW(n.lb)} lb${g.kind === "db" ? "/DB" : ""} · best ${n.best}`;
-      const cell = (t, d) => { const c = el("td", d ? "ok" : null, goalTxt(g, t)); if (d) c.append(el("small", null, d === "earlier" ? "✓ already hit" : "✓ " + d)); return c; };
-      tr.append(name, el("td", null, now), cell(g.reach, h.reach), cell(g.top, h.top));
+      const name = el("td", null, g.label);
+      const onDb = g.from && !(config.barbell || {})[g.from], dbW = onDb ? (weights.tuan || {})[g.from] : null;
+      if (onDb) name.append(el("small", null, "still on dumbbells"));
+      const now = onDb ? (typeof dbW === "number" ? `${fmtW(dbW)} lb dumbbells` : "dumbbells") : g.kind === "reps" ? `best ${n.best} reps` : n.lb == null ? "–" : `${fmtW(n.lb)} lb · best ${n.best}`;
+      const cell = (t, d, top) => { const c = el("td", d ? "ok" : null, goalTxt(g, t)); if (d) c.append(el("small", null, (d === "earlier" ? "✓ already hit" : "✓ " + d) + (top ? " · maintain" : ""))); return c; };
+      tr.append(name, el("td", null, now), cell(g.reach, h.reach), cell(g.top, h.top, true));
       tbl.append(tr);
     }
-    card.append(el("h3", null, "Strength goals"), el("p", null, "A goal counts when you log 8 reps in a set at that weight (pullups: reps at bodyweight). The board celebrates the first time."), tbl, row);
+    card.append(el("h3", null, "Strength goals"), el("p", null, "A goal counts when you log 8 reps in a set at that weight (pullups: reps at bodyweight). Once you hit the maintain weight, hold it there for good. Bench and overhead press count once you switch them to the barbell (☰)."), tbl, row);
     const b = el("button", "go", "Close"); b.type = "button"; b.addEventListener("click", () => wrap.remove()); row.append(b);
     wrap.append(card); wrap.addEventListener("click", (ev) => { if (ev.target === wrap) wrap.remove(); });
     document.body.append(wrap);
